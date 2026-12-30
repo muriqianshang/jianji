@@ -596,7 +596,9 @@ struct CategoryManagerView: View {
                     blockedCategory = category
                     showBlockedAlert = true
                 } else {
-                    withAnimation { store.deleteCategory(category) }
+                    withAnimation {
+                        _ = store.deleteCategory(category)
+                    }
                 }
             } label: {
                 Image(systemName: "trash")
