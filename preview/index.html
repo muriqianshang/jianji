@@ -176,7 +176,8 @@
   .meta-row{display:flex;align-items:center;gap:10px;padding:13px 14px;font-size:14px;color:var(--text)}
   .meta-row svg{width:16px;height:16px;color:var(--accent);flex:none}
   .meta-row .val{margin-left:auto;font-size:13px;font-weight:500;color:var(--text2)}
-  .meta-row .chev{width:11px;height:11px;color:var(--text3);margin-left:2px}
+  .meta-row .chev{width:11px;height:11px;color:var(--text3);margin-left:2px;display:flex;align-items:center;justify-content:center}
+  .meta-row .chev svg{width:11px;height:11px;display:block}
   .meta-inner-sep{height:1px;background:var(--sep);margin-left:48px;opacity:.55}
   .meta input{flex:1;border:0;outline:0;background:transparent;font-family:inherit;font-size:14px;color:var(--text);min-width:0}
   .meta input::placeholder{color:var(--text3)}
@@ -260,7 +261,8 @@
   .arow .atitle{font-size:14px;font-weight:500;color:var(--text)}
   .arow .atitle.danger{color:var(--expense)}
   .arow .asub{font-size:11px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .arow .chev{width:11px;height:11px;color:var(--text3);flex:none}
+  .arow .chev{width:11px;height:11px;color:var(--text3);flex:none;display:flex;align-items:center;justify-content:center}
+  .arow .chev svg{width:11px;height:11px;display:block}
   .asep{height:1px;background:var(--sep);margin-left:46px;opacity:.55}
 
   .appearance{display:flex;background:var(--fill);border-radius:15px;padding:4px;gap:0;margin-bottom:10px}
@@ -293,6 +295,11 @@
 
   .under{width:414px;max-width:100%;text-align:center;font-size:11px;color:#7f9390;margin-top:18px;line-height:1.7}
   .under b{color:#b9cbc7;font-weight:600}
+  /* 截图模式：只保留手机本体，用于生成 README 截图 */
+  body.shot{padding:0;min-height:0;display:block;overflow:hidden;background:#0e1415}
+  body.shot .preview-head,body.shot .under{display:none}
+  body.shot .phone{margin:0 auto}
+  body.shot.is-dark{background:#050606}
   @media (max-width:440px){
     body{padding:14px 8px 30px}
     .phone{zoom:.82}
@@ -692,7 +699,7 @@
     html +=     '<button data-rtype="income" class="inc '+(t==='income'?'on':'')+'">'+I.down+' 收入</button>';
     html +=   '</div>';
     html +=   '<div class="amount-box">';
-    html +=     '<div class="expr mono">'+(exprText()?'':'&nbsp;')+'</div>';
+    html +=     '<div class="expr mono">'+(exprText() ? esc(exprText()) : '&nbsp;')+'</div>';
     html +=     '<div class="amt-line">';
     html +=       '<span class="yen mono" style="color:'+color+'">¥</span>';
     html +=       '<span class="num mono">'+esc(rec.display)+'</span>';
@@ -1077,6 +1084,47 @@
     }
   });
 
+  /* ---------------- 深链 / 截图参数 ----------------
+     支持 ?shot=1&view=record&expr=12+20.5&cat=c1&note=午餐&theme=dark&banner=0
+     以及 #stats / #record / #me / #cats / #home 等简单锚点。 */
+  function applyDeepLink(){
+    var q = new URLSearchParams(location.search || '');
+    var h = (location.hash || '').replace(/^#/, '').toLowerCase();
+    if (q.get('shot') === '1') document.body.classList.add('shot');
+    if (q.get('theme') === 'dark' || h.indexOf('dark') >= 0){
+      state.theme = 'dark'; state.appearance = 'dark';
+      document.body.classList.add('is-dark');
+    }
+    if (q.get('banner') === '0' || h.indexOf('clean') >= 0) state.banner = false;
+    if (q.get('tab')) state.tab = q.get('tab');
+    if (h.indexOf('stats') >= 0 || q.get('view') === 'stats') state.tab = 'stats';
+    if (h.indexOf('me') >= 0 || q.get('view') === 'me') state.tab = 'me';
+    if (h.indexOf('cats') >= 0 || q.get('view') === 'cats'){
+      state.tab = 'cats';
+      if (q.get('catType')) state.catType = q.get('catType');
+    }
+    if (q.get('period')) state.period = q.get('period');
+    if (q.get('stype')) state.statsType = q.get('stype');
+    if (h.indexOf('record') >= 0 || q.get('view') === 'record'){
+      openRecord();
+      var expr = q.get('expr');
+      if (expr){
+        var toks = expr.replace(/\s+/g, '').match(/[+-]|[^+-]+/g) || [];
+        if (toks.length >= 3){ rec.parts = toks.slice(0, toks.length - 1); rec.display = toks[toks.length - 1]; }
+        else if (toks.length === 1){ rec.display = toks[0]; }
+      }
+      if (q.get('rtype') === 'income'){
+        rec.type = 'income';
+        rec.catId = catsOf('income')[0].id;
+      }
+      if (q.get('cat')){ var c = cat(q.get('cat')); if (c) rec.catId = c.id; }
+      if (q.get('note')) rec.note = q.get('note');
+      // 参数填充完成后重绘一次，让金额表达式与备注显示出来
+      renderOverlay();
+    }
+  }
+
+  applyDeepLink();
   render();
 })();
 </script>
