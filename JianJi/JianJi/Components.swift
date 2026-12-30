@@ -156,7 +156,7 @@ struct DonutChart: View {
     }
 }
 
-// MARK: - 双柱趋势图
+// MARK: - 趋势柱状图
 
 struct TrendBucket: Identifiable {
     let id = UUID()
@@ -165,14 +165,20 @@ struct TrendBucket: Identifiable {
     let income: Double
 }
 
-/// 每日 / 每月 收支双柱趋势图。
-struct DualBarChart: View {
+/// 每日 / 每月收支趋势柱状图。
+/// 只绘制当前选中的一种类型（支出或收入），避免“工资 9500 元”把日常支出压成一条线。
+struct TrendBarChart: View {
     let buckets: [TrendBucket]
+    let type: EntryType
     var plotHeight: CGFloat = 118
 
     private var maxValue: Double {
-        let peak = buckets.flatMap { [$0.expense, $0.income] }.max() ?? 0
+        let peak = buckets.map { value(of: $0) }.max() ?? 0
         return max(peak, 1)
+    }
+
+    private func value(of bucket: TrendBucket) -> Double {
+        type == .expense ? bucket.expense : bucket.income
     }
 
     var body: some View {
@@ -180,11 +186,7 @@ struct DualBarChart: View {
             GeometryReader { geo in
                 HStack(alignment: .bottom, spacing: buckets.count > 14 ? 2 : 8) {
                     ForEach(buckets) { bucket in
-                        HStack(alignment: .bottom, spacing: 1) {
-                            bar(value: bucket.expense, color: Theme.expense, maxHeight: geo.size.height)
-                            bar(value: bucket.income, color: Theme.income, maxHeight: geo.size.height)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .bottom)
+                        bar(bucket: bucket, maxHeight: geo.size.height)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -209,12 +211,15 @@ struct DualBarChart: View {
         return index % 7 == 0
     }
 
-    private func bar(value: Double, color: Color, maxHeight: CGFloat) -> some View {
-        let ratio = min(max(value / maxValue, 0), 1)
-        let barHeight: CGFloat = value > 0 ? max(3, maxHeight * CGFloat(ratio)) : 2
-        return RoundedRectangle(cornerRadius: 2, style: .continuous)
-            .fill(value > 0 ? color : Theme.fill)
+    private func bar(bucket: TrendBucket, maxHeight: CGFloat) -> some View {
+        let v = value(of: bucket)
+        let ratio = min(max(v / maxValue, 0), 1)
+        let barHeight: CGFloat = v > 0 ? max(3, maxHeight * CGFloat(ratio)) : 2
+        return RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(v > 0 ? type.color.opacity(0.9) : Theme.fill)
+            .frame(maxWidth: .infinity)
             .frame(height: barHeight)
+            .frame(maxHeight: maxHeight, alignment: .bottom)
     }
 }
 

@@ -4,8 +4,13 @@ import UIKit
 
 /// App 的视觉主题：颜色、圆角、间距与常用修饰符。
 enum Theme {
-    // 品牌主色：沉稳的青绿色
-    static let accent = Color(red: 0.09, green: 0.45, blue: 0.40)
+    // 品牌主色：沉稳的青绿色（深色模式下自动提亮，保证对比度）
+    static let accent = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0.29, green: 0.75, blue: 0.66, alpha: 1)
+        }
+        return UIColor(red: 0.09, green: 0.45, blue: 0.40, alpha: 1)
+    })
     static let accentLight = Color(red: 0.18, green: 0.62, blue: 0.55)
     static let accentDark = Color(red: 0.04, green: 0.28, blue: 0.26)
 

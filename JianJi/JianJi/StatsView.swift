@@ -390,14 +390,11 @@ struct StatsView: View {
     private var trendCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                cardTitle("收支趋势", subtitle: period == .year ? "按月份统计" : "按天统计")
+                cardTitle("收支趋势", subtitle: (period == .year ? "按月份统计" : "按天统计") + " · 可在上方切换支出/收入")
                 Spacer()
-                HStack(spacing: 10) {
-                    legendDot(color: Theme.expense, text: "支出")
-                    legendDot(color: Theme.income, text: "收入")
-                }
+                legendDot(color: entryType.color, text: entryType.title)
             }
-            DualBarChart(buckets: buckets, plotHeight: 124)
+            TrendBarChart(buckets: buckets, type: entryType, plotHeight: 124)
         }
         .card()
     }
